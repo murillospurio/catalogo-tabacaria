@@ -692,11 +692,6 @@ async function confirmarComForma(forma) {
 
     aguardarPagamento(payload.order_id);
 
-    setTimeout(() => {
-      tela.style.display = "none";
-      entrarTelaRepouso();
-    }, 15000);
-
   } catch (e) {
 
     console.error("Erro ao enviar pedido:", e);
