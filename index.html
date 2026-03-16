@@ -261,6 +261,46 @@ h1 {
   animation: rolarContinuo 40s linear infinite;
 }
 
+#tecladoNumerico{
+display:grid;
+grid-template-columns:repeat(3,120px);
+gap:25px;
+justify-content:center;
+margin-top:20px;
+}
+
+#tecladoNumerico button{
+width:130px;
+height:130px;
+border-radius:50%;
+border:3px solid rgba(255,255,255,0.6);
+background:rgba(255,255,255,0.08);
+color:white;
+font-size:48px;
+cursor:pointer;
+transition:all 0.15s ease;
+box-shadow:0 5px 10px rgba(0,0,0,0.5);
+}
+
+/* efeito ao tocar */
+#tecladoNumerico button:active{
+background:#ffffff;
+color:#000;
+transform:scale(0.90);
+box-shadow:0 2px 5px rgba(0,0,0,0.5);
+}
+
+/* botão apagar */
+#tecladoNumerico button.apagar{
+background:rgba(220,53,69,0.25);
+border-color:#dc3545;
+}
+
+/* botão OK */
+#tecladoNumerico button.ok{
+background:rgba(40,167,69,0.25);
+border-color:#28a745;
+}
 </style>
 </head>
 
@@ -297,7 +337,43 @@ h1 {
 <!-- Tela preta com mensagens -->
 <div id="telaStatus">
   <div id="textoStatus">Enviando pedido...</div>
-  <img id="imgStatus" src="" style="display:none;">
+
+  <div id="opcaoNota" style="display:none;margin-top:40px;">
+    <h2>Pedido entregue!</h2>
+    <h3>Deseja Nota Fiscal?</h3>
+
+    <button onclick="notaNao()">NÃO</button>
+    <button onclick="notaSim()">SIM</button>
+  </div>
+
+  <div id="telaTelefone" style="display:none;margin-top:40px;">
+<h2>Digite seu celular</h2>
+
+<input id="telefoneCliente"
+readonly
+style="font-size:40px;padding:15px;width:420px;text-align:center;margin-bottom:20px">
+
+<div id="tecladoNumerico">
+
+<button onclick="addNumero('1')">1</button>
+<button onclick="addNumero('2')">2</button>
+<button onclick="addNumero('3')">3</button>
+
+<button onclick="addNumero('4')">4</button>
+<button onclick="addNumero('5')">5</button>
+<button onclick="addNumero('6')">6</button>
+
+<button onclick="addNumero('7')">7</button>
+<button onclick="addNumero('8')">8</button>
+<button onclick="addNumero('9')">9</button>
+
+<button class="apagar" onclick="apagarNumero()">⌫</button>
+<button onclick="addNumero('0')">0</button>
+<button class="ok" onclick="enviarWhats()">✔</button>
+
+</div>
+</div>
+
 </div>
 
 <!-- Tela de repouso com carrossel -->
@@ -312,6 +388,7 @@ const API_BASE = 'https://maquina-teste-dcd05bb317d1.herokuapp.com';
 let produtos = [];
 let carrinho = {};
 let timerLimpeza = null;
+let ultimoPedido = null;
 
 /* === carregar produtos === */
 async function carregarProdutos() {
@@ -544,12 +621,14 @@ async function confirmarComForma(forma) {
     order_id: "PED-" + Date.now(),
     total: Number(total.toFixed(2)),
     items: items,
-    forma_pagamento: forma
+    forma_pagamento: forma,
   };
+
+  ultimoPedido = payload.order_id;
 
   const tela = document.getElementById("telaStatus");
   const texto = document.getElementById("textoStatus");
-  const img = document.getElementById("imgStatus");
+  
 
   try {
 
@@ -610,7 +689,8 @@ async function confirmarComForma(forma) {
 
     tela.style.display = "flex";
     texto.innerText = "Pedido enviado! Efetue o pagamento na maquininha. Clique em ATUALIZAR.";
-    img.style.display = "block";
+
+    aguardarPagamento(payload.order_id);
 
     setTimeout(() => {
       tela.style.display = "none";
@@ -646,6 +726,63 @@ produtosDiv.addEventListener('scroll', () => {
 window.addEventListener('resize', destacarCentral);
 setTimeout(destacarCentral, 400);
 
+async function aguardarPagamento(orderId){
+
+  const texto = document.getElementById("textoStatus");
+
+  const interval = setInterval(async () => {
+
+    try{
+
+      const resp = await fetch(`${API_BASE}/status_pagamento/${orderId}`);
+      const data = await resp.json();
+
+      if(data.status === "pago"){
+
+        clearInterval(interval);
+
+        texto.innerText = "Seu produto está sendo liberado. Aguarde...";
+
+        aguardarEntrega(orderId);
+
+      }
+
+    }catch(e){
+      console.log("aguardando pagamento...");
+    }
+
+  },2000);
+
+}
+
+async function aguardarEntrega(orderId){
+
+  const texto = document.getElementById("textoStatus");
+
+  const interval = setInterval(async () => {
+
+    try{
+
+      const resp = await fetch(`${API_BASE}/status_entrega/${orderId}`);
+      const data = await resp.json();
+
+      if(data.status === "entregue"){
+
+        clearInterval(interval);
+
+        texto.innerText = "";
+
+        document.getElementById("opcaoNota").style.display = "block";
+
+      }
+
+    }catch(e){
+      console.log("aguardando entrega...");
+    }
+
+  },2000);
+
+}
 
 async function entrarTelaRepouso() {
   const tela = document.getElementById("telaRepouso");
@@ -728,6 +865,70 @@ function sairTelaRepouso() {
 function iniciarTimerInatividade() {
   clearTimeout(timerInatividade);
   timerInatividade = setTimeout(entrarTelaRepouso, 120000); // volta pra tela após 2min
+}
+
+function notaNao(){
+
+  document.getElementById("telaStatus").style.display = "none";
+  entrarTelaRepouso();
+
+}
+
+function notaSim(){
+
+  document.getElementById("opcaoNota").style.display = "none";
+  document.getElementById("telaTelefone").style.display = "block";
+
+  setTimeout(()=>{
+   document.getElementById("telaStatus").style.display = "none";
+   entrarTelaRepouso();
+},15000);
+
+}
+
+function addNumero(num){
+
+  const campo = document.getElementById("telefoneCliente");
+
+  if(campo.value.length >= 11) return;
+
+  campo.value += num;
+
+}
+
+function apagarNumero(){
+
+  const campo = document.getElementById("telefoneCliente");
+
+  campo.value = campo.value.slice(0,-1);
+
+}
+
+function enviarWhats(){
+
+  const telefone = document.getElementById("telefoneCliente").value;
+
+  if(!telefone){
+    alert("Digite o telefone");
+    return;
+  }
+
+  const numero = telefone.replace(/\D/g,'');
+
+  const url = `nfce://enviar?fone=55${numero}&maquina=${ID_MAQUINA}&pedido=${ultimoPedido}`;
+
+  // abre seu APK
+  window.location.href = url;
+
+  // fecha tela de status
+  document.getElementById("telaStatus").style.display = "none";
+
+  // limpa telefone digitado
+  document.getElementById("telefoneCliente").value = "";
+
+  // volta para tela de espera
+  entrarTelaRepouso();
+
 }
 
 window.addEventListener("DOMContentLoaded", () => {
