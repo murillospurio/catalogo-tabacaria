@@ -591,6 +591,8 @@ function abrirMercadoPago(valor, descricao) {
 /* === confirmar pedido === */
 async function confirmarComForma(forma) {
 
+  clearTimeout(timerInatividade); // 🔴 cancela modo repouso
+
   const items = [];
   let total = 0;
 
@@ -765,9 +767,12 @@ async function aguardarEntrega(orderId){
 
         clearInterval(interval);
 
-        texto.innerText = "";
+        texto.innerText = "Pedido entregue!";
 
-        document.getElementById("opcaoNota").style.display = "block";
+        setTimeout(()=>{
+          document.getElementById("textoStatus").style.display = "none";
+          document.getElementById("opcaoNota").style.display = "block";
+        },2000);
 
       }
 
