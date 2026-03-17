@@ -301,6 +301,26 @@ border-color:#dc3545;
 background:rgba(40,167,69,0.25);
 border-color:#28a745;
 }
+
+.btnNota{
+
+font-size:50px;
+padding:30px 80px;
+border-radius:20px;
+border:none;
+cursor:pointer;
+font-weight:bold;
+}
+
+.btnNota:first-child{
+background:#dc3545;
+color:white;
+}
+
+.btnNota:last-child{
+background:#28a745;
+color:white;
+}
 </style>
 </head>
 
@@ -338,21 +358,42 @@ border-color:#28a745;
 <div id="telaStatus">
   <div id="textoStatus">Enviando pedido...</div>
 
-  <div id="opcaoNota" style="display:none;margin-top:40px;">
-    <h2>Pedido entregue!</h2>
-    <h3>Deseja Nota Fiscal?</h3>
+  <div id="opcaoNota" style="display:none;margin-top:40px;text-align:center;">
 
-    <button onclick="notaNao()">NÃO</button>
-    <button onclick="notaSim()">SIM</button>
+  <h2 style="font-size:80px;margin-bottom:30px;">Pedido entregue!</h2>
+
+  <h3 style="font-size:60px;margin-bottom:40px;">Deseja Nota Fiscal?</h3>
+
+  <div style="display:flex;gap:40px;justify-content:center;">
+
+  <button class="btnNota" onclick="notaNao()">NÃO</button>
+
+  <button class="btnNota" onclick="notaSim()">SIM</button>
+
   </div>
 
-  <div id="telaTelefone" style="display:none;margin-top:40px;">
-<h2>Digite seu celular</h2>
+  </div>
 
+  <div id="telaTelefone" style="display:none;margin-top:40px;text-align:center;">
+
+<h2 style="font-size:60px;margin-bottom:30px;">
+Leia o QR Code ou envie pelo WhatsApp
+</h2>
+
+<img id="qrNota"
+src=""
+style="width:350px;margin-bottom:30px;display:none;">
+
+<h3 style="font-size:45px;margin-bottom:20px;">
+Ou digite seu celular
+</h3>
+
+<!-- 🔽 SEU INPUT ORIGINAL (mantido) -->
 <input id="telefoneCliente"
 readonly
 style="font-size:40px;padding:15px;width:420px;text-align:center;margin-bottom:20px">
 
+<!-- 🔽 SEU TECLADO ORIGINAL (mantido) -->
 <div id="tecladoNumerico">
 
 <button onclick="addNumero('1')">1</button>
@@ -372,6 +413,7 @@ style="font-size:40px;padding:15px;width:420px;text-align:center;margin-bottom:2
 <button class="ok" onclick="enviarWhats()">✔</button>
 
 </div>
+
 </div>
 
 </div>
@@ -874,15 +916,40 @@ function notaNao(){
 
 }
 
-function notaSim(){
+async function notaSim(){
 
   document.getElementById("opcaoNota").style.display = "none";
   document.getElementById("telaTelefone").style.display = "block";
 
+  try{
+
+    const resp = await fetch(`${API_BASE}/esp_nota/${ID_MAQUINA}`);
+    const data = await resp.json();
+
+    if(data.status === "ok"){
+
+      const chave = data.chave;
+
+      const linkNota = `https://www.nfce.fazenda.sp.gov.br/consulta?q=${chave}`;
+
+      const qr = document.getElementById("qrNota");
+
+      if(qr){
+        qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(linkNota)}`;
+        qr.style.display = "block";
+      }
+
+    }
+
+  }catch(e){
+    console.log("Erro ao buscar nota");
+  }
+
+  // 🔴 MANTÉM SEU COMPORTAMENTO ORIGINAL
   setTimeout(()=>{
-   document.getElementById("telaStatus").style.display = "none";
-   entrarTelaRepouso();
-},15000);
+    document.getElementById("telaStatus").style.display = "none";
+    entrarTelaRepouso();
+  },15000);
 
 }
 
@@ -904,7 +971,7 @@ function apagarNumero(){
 
 }
 
-function enviarWhats(){
+async function enviarWhats(){
 
   const telefone = document.getElementById("telefoneCliente").value;
 
@@ -915,20 +982,26 @@ function enviarWhats(){
 
   const numero = telefone.replace(/\D/g,'');
 
-  const url = `nfce://enviar?fone=55${numero}&maquina=${ID_MAQUINA}&pedido=${ultimoPedido}`;
+  try{
 
-  // abre seu APK
-  window.location.href = url;
+    // 🔥 busca mensagem pronta do backend
+    const resp = await fetch(`${API_BASE}/mensagem_whats/${ID_MAQUINA}/${ultimoPedido}`);
+    const data = await resp.json();
 
-  // fecha tela de status
+    const mensagem = encodeURIComponent(data.mensagem);
+
+    // 🔥 envia pro APK
+    const url = `nfce://enviar?fone=55${numero}&msg=${mensagem}&ip=192.168.5.8`;
+
+    window.location.href = url;
+
+  }catch(e){
+    alert("Erro ao gerar mensagem");
+  }
+
   document.getElementById("telaStatus").style.display = "none";
-
-  // limpa telefone digitado
   document.getElementById("telefoneCliente").value = "";
-
-  // volta para tela de espera
   entrarTelaRepouso();
-
 }
 
 window.addEventListener("DOMContentLoaded", () => {
