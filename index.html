@@ -789,6 +789,7 @@ setTimeout(destacarCentral, 400);
 async function aguardarPagamento(orderId){
 
   const texto = document.getElementById("textoStatus");
+  const tela = document.getElementById("telaStatus");
 
   const interval = setInterval(async () => {
 
@@ -801,6 +802,13 @@ async function aguardarPagamento(orderId){
 
         clearInterval(interval);
 
+        // 🔥 ESCONDE QR CODE
+        document.getElementById("overlay").classList.remove("show");
+
+        // 🔥 MOSTRA TELA PRETA
+        tela.style.display = "flex";
+
+        texto.style.display = "block";
         texto.innerText = "Seu produto está sendo liberado. Aguarde...";
 
         aguardarEntrega(orderId);
