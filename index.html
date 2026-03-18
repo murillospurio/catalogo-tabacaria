@@ -933,7 +933,7 @@ async function notaSim(){
 
       const chave = data.chave;
 
-      const linkNota = `https://www.nfce.fazenda.sp.gov.br/consulta?q=${chave}`;
+      const linkNota = `${API_BASE}/nota_pdf/${ID_MAQUINA}/${ultimoPedido}`;
 
       const qr = document.getElementById("qrNota");
 
@@ -993,10 +993,16 @@ async function enviarWhats(){
 
     const mensagem = encodeURIComponent(data.mensagem);
 
-    // 🔥 envia pro APK
-    const url = `nfce://enviar?fone=55${numero}&msg=${mensagem}&ip=192.168.5.7`;
-
-    window.location.href = url;
+    await fetch("http://192.168.5.7:8080/enviar", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    numero: "55" + numero,
+    mensagem: data.mensagem
+  })
+});
 
   }catch(e){
     alert("Erro ao gerar mensagem");
