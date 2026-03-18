@@ -416,6 +416,22 @@ style="font-size:40px;padding:15px;width:420px;text-align:center;margin-bottom:2
 <button class="ok" onclick="enviarWhats()">✔</button>
 
 </div>
+<!-- 🔥 BOTÃO FECHAR AQUI -->
+<button onclick="fecharTelaFinal()" 
+style="
+margin-top:30px;
+font-size:35px;
+padding:20px 60px;
+border-radius:15px;
+border:none;
+background:#dc3545;
+color:white;
+cursor:pointer;
+">
+Fechar
+</button>
+
+</div>
 
 </div>
 
@@ -633,6 +649,11 @@ function abrirMercadoPago(valor, descricao) {
 
 }
 
+function fecharTelaFinal(){
+  document.getElementById("telaStatus").style.display = "none";
+  document.getElementById("telefoneCliente").value = "";
+  entrarTelaRepouso();
+}
 /* === confirmar pedido === */
 async function confirmarComForma(forma) {
 
@@ -699,24 +720,21 @@ async function confirmarComForma(forma) {
 
     if (forma === "pix" && data.qr_base64) {
 
-      overlayItens.innerHTML = `
-        <p>Escaneie o QR Code abaixo para pagar:</p>
-        <img src="data:image/png;base64,${data.qr_base64}" 
-             style="width:400px;height:400px;">
-        <p><b>Ou copie o código Pix:</b><br>${data.qr_code}</p>
-      `;
+  overlayItens.innerHTML = `
+    <p>Escaneie o QR Code abaixo para pagar:</p>
+    <img src="data:image/png;base64,${data.qr_base64}" 
+         style="width:400px;height:400px;">
+    <p><b>Ou copie o código Pix:</b><br>${data.qr_code}</p>
+  `;
 
-      document.getElementById("pagamentoOpcoes").style.display = "none";
-      overlay.classList.add('show');
+  document.getElementById("pagamentoOpcoes").style.display = "none";
+  overlay.classList.add('show');
 
-      setTimeout(() => {
-        overlay.classList.remove('show');
-        cancelarPedido();
-        iniciarTimerInatividade();
-      }, 60000);
+  // 🔥 AGORA FICA MONITORANDO IGUAL CARTÃO
+  aguardarPagamento(payload.order_id);
 
-      return;
-    }
+  return;
+}
 
     /* =========================
        DÉBITO / CRÉDITO
@@ -921,6 +939,8 @@ function notaNao(){
 
 async function notaSim(){
 
+  document.getElementById("telefoneCliente").value = ""; 
+
   document.getElementById("opcaoNota").style.display = "none";
   document.getElementById("telaTelefone").style.display = "block";
 
@@ -938,9 +958,13 @@ async function notaSim(){
       const qr = document.getElementById("qrNota");
 
       if(qr){
-        qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(linkNota)}`;
-        qr.style.display = "block";
+        qr.src = "";
+        setTimeout(() => {
+          qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(linkNota)}`;
+          qr.style.display = "block";
+        }, 100);
       }
+      clearTimeout(timerInatividade);
 
     }
 
@@ -952,7 +976,7 @@ async function notaSim(){
   setTimeout(()=>{
     document.getElementById("telaStatus").style.display = "none";
     entrarTelaRepouso();
-  },15000);
+  },60000);
 
 }
 
