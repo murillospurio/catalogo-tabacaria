@@ -790,6 +790,9 @@ async function aguardarPagamento(orderId){
 
   const texto = document.getElementById("textoStatus");
   const tela = document.getElementById("telaStatus");
+  const overlay = document.getElementById("overlay");
+
+  let finalizado = false; // 🔥 evita executar duas vezes
 
   const interval = setInterval(async () => {
 
@@ -798,31 +801,67 @@ async function aguardarPagamento(orderId){
       const resp = await fetch(`${API_BASE}/status_pagamento/${orderId}`);
       const data = await resp.json();
 
-      if(data.status === "pago"){
+      console.log("STATUS PAGAMENTO:", data.status);
 
+      if(data.status === "pago" && !finalizado){
+
+        finalizado = true;
         clearInterval(interval);
 
-        // 🔥 ESCONDE QR CODE
-        document.getElementById("overlay").classList.remove("show");
+        // ==========================
+        // 🔥 ESCONDE OVERLAY (QR CODE)
+        // ==========================
+        overlay.classList.remove("show");
+        overlay.style.display = "none";
 
+        // ==========================
         // 🔥 MOSTRA TELA PRETA
+        // ==========================
         tela.style.display = "flex";
 
-        texto.style.display = "block";
-        texto.innerText = "Seu produto está sendo liberado. Aguarde...";
+        // 🔥 garante reset da tela
+        document.getElementById("opcaoNota").style.display = "none";
+        document.getElementById("telaTelefone").style.display = "none";
 
-        aguardarEntrega(orderId);
+        texto.style.display = "block";
+
+        // ==========================
+        // 🔥 ANIMAÇÃO TIPO MÁQUINA
+        // ==========================
+        texto.innerHTML = `
+          <div style="font-size:80px">⏳</div>
+          <div style="font-size:50px;margin-top:20px">
+            Processando pagamento...
+          </div>
+        `;
+
+        // pequena pausa pra efeito visual
+        setTimeout(() => {
+
+          texto.innerHTML = `
+            <div style="font-size:100px;color:#28a745">✔</div>
+            <div style="font-size:50px;margin-top:20px">
+              Pagamento aprovado!
+            </div>
+          `;
+
+        }, 1500);
+
+        // continua fluxo normal
+        setTimeout(() => {
+          texto.innerText = "Seu produto está sendo liberado. Aguarde...";
+          aguardarEntrega(orderId);
+        }, 3000);
 
       }
 
     }catch(e){
-      console.log("aguardando pagamento...");
+      console.log("erro ao verificar pagamento...");
     }
 
   },2000);
 
 }
-
 async function aguardarEntrega(orderId){
 
   const texto = document.getElementById("textoStatus");
