@@ -261,50 +261,6 @@ h1 {
   animation: rolarContinuo 40s linear infinite;
 }
 
-#tecladoNumerico{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:15px;
-  justify-content:center;
-  margin-top:20px;
-  width:90%;
-  max-width:400px;
-  margin-left:auto;
-  margin-right:auto;
-}
-
-#tecladoNumerico button{
-  width:100%;
-  aspect-ratio:1/1; /* mantém quadrado perfeito */
-  border-radius:50%;
-  border:2px solid rgba(255,255,255,0.6);
-  background:rgba(255,255,255,0.08);
-  color:white;
-  font-size:28px;
-  cursor:pointer;
-  transition:all 0.15s ease;
-  box-shadow:0 5px 10px rgba(0,0,0,0.5);
-}
-
-/* efeito clique */
-#tecladoNumerico button:active{
-  background:#ffffff;
-  color:#000;
-  transform:scale(0.90);
-}
-
-/* apagar */
-#tecladoNumerico button.apagar{
-  background:rgba(220,53,69,0.25);
-  border-color:#dc3545;
-}
-
-/* OK */
-#tecladoNumerico button.ok{
-  background:rgba(40,167,69,0.25);
-  border-color:#28a745;
-}
-
 .btnNota{
 
 font-size:50px;
@@ -324,6 +280,8 @@ color:white;
 background:#28a745;
 color:white;
 }
+
+
 </style>
 </head>
 
@@ -380,56 +338,26 @@ color:white;
   <div id="telaTelefone" style="display:none;margin-top:40px;text-align:center;">
 
 <h2 style="font-size:60px;margin-bottom:30px;">
-Leia o QR Code ou envie pelo WhatsApp
+Leia o QR Code 
 </h2>
 
 <img id="qrNota"
 src=""
 style="width:350px;margin-bottom:30px;display:none;">
 
-<h3 style="font-size:45px;margin-bottom:20px;">
-Ou digite seu celular
-</h3>
-
-<!-- 🔽 SEU INPUT ORIGINAL (mantido) -->
-<input id="telefoneCliente"
-readonly
-style="font-size:40px;padding:15px;width:420px;text-align:center;margin-bottom:20px">
-
-<!-- 🔽 SEU TECLADO ORIGINAL (mantido) -->
-<div id="tecladoNumerico">
-
-<button onclick="addNumero('1')">1</button>
-<button onclick="addNumero('2')">2</button>
-<button onclick="addNumero('3')">3</button>
-
-<button onclick="addNumero('4')">4</button>
-<button onclick="addNumero('5')">5</button>
-<button onclick="addNumero('6')">6</button>
-
-<button onclick="addNumero('7')">7</button>
-<button onclick="addNumero('8')">8</button>
-<button onclick="addNumero('9')">9</button>
-
-<button class="apagar" onclick="apagarNumero()">⌫</button>
-<button onclick="addNumero('0')">0</button>
-<button class="ok" onclick="enviarWhats()">✔</button>
-
-</div>
-<!-- 🔥 BOTÃO FECHAR AQUI -->
 <button onclick="fecharTelaFinal()" 
-style="
-margin-top:30px;
-font-size:35px;
-padding:20px 60px;
-border-radius:15px;
-border:none;
-background:#dc3545;
-color:white;
-cursor:pointer;
-">
-Fechar
-</button>
+  style="
+  margin-top:30px;
+  font-size:35px;
+  padding:20px 60px;
+  border-radius:15px;
+  border:none;
+  background:#dc3545;
+  color:white;
+  cursor:pointer;
+  ">
+  Fechar
+  </button>
 
 </div>
 
@@ -651,7 +579,6 @@ function abrirMercadoPago(valor, descricao) {
 
 function fecharTelaFinal(){
   document.getElementById("telaStatus").style.display = "none";
-  document.getElementById("telefoneCliente").value = "";
   entrarTelaRepouso();
 }
 /* === confirmar pedido === */
@@ -986,102 +913,41 @@ function notaNao(){
 
 async function notaSim(){
 
-  document.getElementById("telefoneCliente").value = ""; 
-
+  // esconde opção SIM/NÃO
   document.getElementById("opcaoNota").style.display = "none";
+
+  // mostra tela do QR
   document.getElementById("telaTelefone").style.display = "block";
+
+  const qr = document.getElementById("qrNota");
+
+  // reseta QR
+  qr.style.display = "none";
+  qr.src = "";
 
   try{
 
-    const resp = await fetch(`${API_BASE}/esp_nota/${ID_MAQUINA}`);
-    const data = await resp.json();
+    // 🔥 LINK DIRETO DA SUA NOTA
+    const linkSistema = `${API_BASE}/nota_pdf/${ID_MAQUINA}/${ultimoPedido}`;
 
-    if(data.status === "ok"){
+    console.log("LINK NOTA:", linkSistema);
 
-      const chave = data.chave;
-
-      const linkNota = `${API_BASE}/nota_pdf/${ID_MAQUINA}/${ultimoPedido}`;
-
-      const qr = document.getElementById("qrNota");
-
-      if(qr){
-        qr.src = "";
-        setTimeout(() => {
-          qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(linkNota)}`;
-          qr.style.display = "block";
-        }, 100);
-      }
-      clearTimeout(timerInatividade);
-
-    }
+    // 🔥 gera QR
+    setTimeout(() => {
+      qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(linkSistema)}`;
+      qr.style.display = "block";
+    }, 200);
 
   }catch(e){
-    console.log("Erro ao buscar nota");
+    console.log("Erro ao gerar QR", e);
   }
 
-  // 🔴 MANTÉM SEU COMPORTAMENTO ORIGINAL
+  // tempo pra voltar ao repouso
   setTimeout(()=>{
     document.getElementById("telaStatus").style.display = "none";
     entrarTelaRepouso();
   },60000);
 
-}
-
-function addNumero(num){
-
-  const campo = document.getElementById("telefoneCliente");
-
-  if(campo.value.length >= 11) return;
-
-  campo.value += num;
-
-}
-
-function apagarNumero(){
-
-  const campo = document.getElementById("telefoneCliente");
-
-  campo.value = campo.value.slice(0,-1);
-
-}
-
-async function enviarWhats(){
-
-  const telefone = document.getElementById("telefoneCliente").value;
-
-  if(!telefone){
-    alert("Digite o telefone");
-    return;
-  }
-
-  const numero = telefone.replace(/\D/g,'');
-
-  try{
-
-    // 🔥 busca mensagem pronta do backend
-    const resp = await fetch(`${API_BASE}/mensagem_whats/${ID_MAQUINA}/${ultimoPedido}`);
-    const data = await resp.json();
-
-    const mensagem = encodeURIComponent(data.mensagem);
-
-    await fetch("http://192.168.5.7:8080/enviar", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({
-    numero: "55" + numero,
-    mensagem: data.mensagem
-  })
-});
-
-  }catch(e){
-    alert("Erro ao gerar mensagem");
-  }
-
-  document.getElementById("telaStatus").style.display = "none";
-  document.getElementById("telefoneCliente").value = "";
-  entrarTelaRepouso();
 }
 
 window.addEventListener("DOMContentLoaded", () => {
