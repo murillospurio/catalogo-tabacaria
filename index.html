@@ -850,16 +850,6 @@ async function confirmarComForma(forma) {
     document.getElementById("btnPix").disabled = false;
 
   }
-  setTimeout(() => {
-
-  if(ultimoPedido){ // ainda não terminou
-    console.log("⏰ Timeout - cancelando automático");
-
-    confirmarCancelamento();
-
-  }
-
-}, 60000); // 60 segundos
 }
 
 let slideIndex = 0;
@@ -883,9 +873,6 @@ setTimeout(destacarCentral, 400);
 
 async function aguardarPagamento(orderId){
 
-  let tempoMax = 60000; // 60 segundos
-  let inicio = Date.now();
-
   const texto = document.getElementById("textoStatus");
   const tela = document.getElementById("telaStatus");
   const overlay = document.getElementById("overlay");
@@ -898,28 +885,6 @@ async function aguardarPagamento(orderId){
     clearInterval(interval);
     return;
   }
-
-    // ⏰ timeout automático
-    if(Date.now() - inicio > tempoMax){
-
-      clearInterval(interval);
-
-      texto.innerHTML = `
-        <div style="font-size:80px">⚠️</div>
-        <div style="font-size:50px;margin-top:20px">
-          Tempo expirado
-        </div>
-        <div style="font-size:40px;margin-top:15px;color:#ccc">
-          Operação cancelada
-        </div>
-      `;
-
-  setTimeout(()=>{
-    confirmarCancelamento();
-  }, 3000);
-
-  return;
-}
 
     try{
 
