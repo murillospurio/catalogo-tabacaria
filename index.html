@@ -299,6 +299,15 @@ color:white;
   font-size:100px;
   animation: cartaoAnim 1s infinite alternate;
 }
+
+@keyframes pulseVoltar {
+  0% { transform: scale(1); opacity:0.6; }
+  100% { transform: scale(1.2); opacity:1; }
+}
+
+.voltarAnimado {
+  animation: pulseVoltar 0.8s infinite alternate;
+}
 </style>
 </head>
 
@@ -365,9 +374,21 @@ color:white;
 
   <h2 style="font-size:60px;">⚠️ Cancelar operação</h2>
 
-  <p style="font-size:40px;margin:30px;">
-    Cancele também na máquina de cartão
+  <div style="margin:30px;text-align:center;">
+
+  <div class="voltarAnimado" style="font-size:100px;margin-bottom:20px;">
+    ←
+  </div>
+
+  <p style="font-size:45px;margin-bottom:20px;">
+    Clique no botão voltar da maquininha
   </p>
+
+  <p style="font-size:35px;color:#ccc;">
+    Depois confirme abaixo
+  </p>
+
+</div>
 
   <div style="display:flex;gap:40px;margin-top:30px;">
 
