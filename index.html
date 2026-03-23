@@ -281,7 +281,24 @@ background:#28a745;
 color:white;
 }
 
+@keyframes cartaoAnim {
+  0% { transform: translateY(-50px); opacity:0; }
+  50% { transform: translateY(0); opacity:1; }
+  100% { transform: translateY(-10px); }
+}
 
+@keyframes pulseText {
+  0% { opacity:0.5; }
+  100% { opacity:1; }
+}
+.pulse {
+  animation: pulseText 1s infinite alternate;
+}
+
+.cartaoAnimado {
+  font-size:100px;
+  animation: cartaoAnim 1s infinite alternate;
+}
 </style>
 </head>
 
@@ -318,6 +335,67 @@ color:white;
 <!-- Tela preta com mensagens -->
 <div id="telaStatus">
   <div id="textoStatus">Enviando pedido...</div>
+
+  <button onclick="abrirCancelamento()" style="
+    margin-top:40px;
+    font-size:40px;
+    padding:20px 60px;
+    border-radius:15px;
+    border:none;
+    background:#dc3545;
+    color:white;
+    cursor:pointer;
+  ">
+  Cancelar
+  </button>
+
+  <div id="telaCancelamento" style="
+    position:fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background:black;
+    color:white;
+    display:none;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    z-index:10001;
+  ">
+
+  <h2 style="font-size:60px;">⚠️ Cancelar operação</h2>
+
+  <p style="font-size:40px;margin:30px;">
+    Cancele também na máquina de cartão
+  </p>
+
+  <div style="display:flex;gap:40px;margin-top:30px;">
+
+    <button onclick="fecharCancelamento()" style="
+      font-size:40px;
+      padding:20px 40px;
+      border-radius:15px;
+      background:#6c757d;
+      color:white;
+      border:none;
+    ">
+      ← Voltar
+    </button>
+
+    <button onclick="confirmarCancelamento()" style="
+      font-size:40px;
+      padding:20px 60px;
+      border-radius:15px;
+      background:#dc3545;
+      color:white;
+      border:none;
+    ">
+      OK
+    </button>
+
+  </div>
+
+</div>
 
   <div id="opcaoNota" style="display:none;margin-top:40px;text-align:center;">
 
@@ -379,6 +457,7 @@ let carrinho = {};
 let timerLimpeza = null;
 let ultimoPedido = null;
 let enviandoPedido = false;
+let cancelado = false;
 
 /* === carregar produtos === */
 async function carregarProdutos() {
@@ -489,6 +568,39 @@ function alterarQuantidade(id, delta) {
 
   // atualiza a soma e o resumo do carrinho
   atualizarCarrinho();
+}
+
+
+function abrirCancelamento(){
+  document.getElementById("telaCancelamento").style.display = "flex";
+}
+
+function fecharCancelamento(){
+  document.getElementById("telaCancelamento").style.display = "none";
+}
+
+async function confirmarCancelamento(){
+  cancelado = true;
+
+  try{
+    if(ultimoPedido){
+      await fetch(`${API_BASE}/cancelar_pagamento/${ID_MAQUINA}/${ultimoPedido}`, {
+        method: "POST"
+      });
+    }
+  }catch(e){
+    console.log("erro ao cancelar pagamento");
+  }
+
+  document.getElementById("telaCancelamento").style.display = "none";
+  document.getElementById("telaStatus").style.display = "none";
+
+  carrinho = {};
+  atualizarCarrinho();
+
+  ultimoPedido = null;
+
+  carregarProdutos();
 }
 
 /* === atualizar carrinho === */
@@ -660,7 +772,7 @@ async function confirmarComForma(forma) {
       document.getElementById("btnDebito").disabled = false;
       document.getElementById("btnCredito").disabled = false;
       document.getElementById("btnPix").disabled = false;
-      
+
       return;
     }
 
@@ -707,9 +819,17 @@ async function confirmarComForma(forma) {
 
     document.getElementById('itensCarrinho').innerHTML = 'Vazio';
     document.getElementById('total').textContent = '0.00';
-
+    
     tela.style.display = "flex";
-    texto.innerText = "Pedido enviado! Efetue o pagamento na maquininha. Clique em ATUALIZAR.";
+    texto.innerHTML = `
+      <div class="cartaoAnimado">💳</div>
+      <div style="font-size:50px;margin-top:20px">
+        Encoste ou insira o cartão na maquininha
+      </div>
+      <div style="font-size:40px;margin-top:15px;color:#ccc">
+        Aguardando pagamento...
+      </div>
+    `;
 
     aguardarPagamento(payload.order_id);
 
@@ -730,6 +850,16 @@ async function confirmarComForma(forma) {
     document.getElementById("btnPix").disabled = false;
 
   }
+  setTimeout(() => {
+
+  if(ultimoPedido){ // ainda não terminou
+    console.log("⏰ Timeout - cancelando automático");
+
+    confirmarCancelamento();
+
+  }
+
+}, 60000); // 60 segundos
 }
 
 let slideIndex = 0;
@@ -753,6 +883,9 @@ setTimeout(destacarCentral, 400);
 
 async function aguardarPagamento(orderId){
 
+  let tempoMax = 60000; // 60 segundos
+  let inicio = Date.now();
+
   const texto = document.getElementById("textoStatus");
   const tela = document.getElementById("telaStatus");
   const overlay = document.getElementById("overlay");
@@ -760,6 +893,33 @@ async function aguardarPagamento(orderId){
   let finalizado = false; // 🔥 evita executar duas vezes
 
   const interval = setInterval(async () => {
+
+    if(cancelado){
+    clearInterval(interval);
+    return;
+  }
+
+    // ⏰ timeout automático
+    if(Date.now() - inicio > tempoMax){
+
+      clearInterval(interval);
+
+      texto.innerHTML = `
+        <div style="font-size:80px">⚠️</div>
+        <div style="font-size:50px;margin-top:20px">
+          Tempo expirado
+        </div>
+        <div style="font-size:40px;margin-top:15px;color:#ccc">
+          Operação cancelada
+        </div>
+      `;
+
+  setTimeout(()=>{
+    confirmarCancelamento();
+  }, 3000);
+
+  return;
+}
 
     try{
 
