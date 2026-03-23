@@ -378,6 +378,7 @@ let produtos = [];
 let carrinho = {};
 let timerLimpeza = null;
 let ultimoPedido = null;
+let enviandoPedido = false;
 
 /* === carregar produtos === */
 async function carregarProdutos() {
@@ -584,6 +585,15 @@ function fecharTelaFinal(){
 /* === confirmar pedido === */
 async function confirmarComForma(forma) {
 
+  if (enviandoPedido) return; // 🔥 trava duplicação
+
+  enviandoPedido = true;
+
+  // 🔒 BLOQUEIA BOTÕES
+  document.getElementById("btnDebito").disabled = true;
+  document.getElementById("btnCredito").disabled = true;
+  document.getElementById("btnPix").disabled = true;
+
   clearTimeout(timerInatividade); // 🔴 cancela modo repouso
 
   const items = [];
@@ -609,6 +619,13 @@ async function confirmarComForma(forma) {
 
   if (items.length === 0) {
     alert('Carrinho vazio!');
+    enviandoPedido = false; // 🔥 IMPORTANTE
+
+    // 🔓 DESBLOQUEIA BOTÕES
+    document.getElementById("btnDebito").disabled = false;
+    document.getElementById("btnCredito").disabled = false;
+    document.getElementById("btnPix").disabled = false;
+
     return;
   }
 
@@ -637,7 +654,13 @@ async function confirmarComForma(forma) {
 
     if (!resp.ok) {
       fecharOverlay();
-      alert("Já existe um pedido em processamento. Aguarde alguns segundos.");
+      alert("Já existe um pedido em processamento. Clique em ATUALIZAR e feche o pagamento.");
+      enviandoPedido = false; // 🔥 IMPORTANTE
+
+      document.getElementById("btnDebito").disabled = false;
+      document.getElementById("btnCredito").disabled = false;
+      document.getElementById("btnPix").disabled = false;
+      
       return;
     }
 
@@ -659,6 +682,12 @@ async function confirmarComForma(forma) {
 
   // 🔥 AGORA FICA MONITORANDO IGUAL CARTÃO
   aguardarPagamento(payload.order_id);
+  enviandoPedido = false; // 🔥 IMPORTANTE
+
+  // 🔓 DESBLOQUEIA BOTÕES
+      document.getElementById("btnDebito").disabled = false;
+      document.getElementById("btnCredito").disabled = false;
+      document.getElementById("btnPix").disabled = false;
 
   return;
 }
@@ -691,6 +720,15 @@ async function confirmarComForma(forma) {
     alert("Falha de conexão. Abra o terminal clicando no botão verde e cancele a operação.");
 
     fecharOverlay();
+
+  } finally {
+
+    enviandoPedido = false; // 🔥 IMPORTANTE
+
+    document.getElementById("btnDebito").disabled = false;
+    document.getElementById("btnCredito").disabled = false;
+    document.getElementById("btnPix").disabled = false;
+
   }
 }
 
