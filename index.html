@@ -345,7 +345,7 @@ color:white;
 <div id="telaStatus">
   <div id="textoStatus">Enviando pedido...</div>
 
-  <button onclick="abrirCancelamento()" style="
+  <button id="btnCancelar" onclick="abrirCancelamento()" style="
     margin-top:40px;
     font-size:40px;
     padding:20px 60px;
@@ -472,7 +472,7 @@ style="width:350px;margin-bottom:30px;display:none;">
 
 <script>
 const ID_MAQUINA = 'tabacaria';
-const API_BASE = 'https://maquina-teste-dcd05bb317d1.herokuapp.com';
+const API_BASE = 'http://vendcrealitytec.com.br';
 let produtos = [];
 let carrinho = {};
 let timerLimpeza = null;
@@ -842,6 +842,7 @@ async function confirmarComForma(forma) {
     document.getElementById('total').textContent = '0.00';
     
     tela.style.display = "flex";
+    document.getElementById("btnCancelar").style.display = "block";
     texto.innerHTML = `
       <div class="cartaoAnimado">💳</div>
       <div style="font-size:50px;margin-top:20px">
@@ -853,6 +854,7 @@ async function confirmarComForma(forma) {
     `;
 
     aguardarPagamento(payload.order_id);
+    document.getElementById("btnCancelar").style.display = "block";
 
   } catch (e) {
 
@@ -916,6 +918,8 @@ async function aguardarPagamento(orderId){
 
       if(data.status === "pago" && !finalizado){
 
+        document.getElementById("btnCancelar").style.display = "none";
+
         finalizado = true;
         clearInterval(interval);
 
@@ -974,6 +978,7 @@ async function aguardarPagamento(orderId){
 
 }
 async function aguardarEntrega(orderId){
+  document.getElementById("btnCancelar").style.display = "none";
 
   const texto = document.getElementById("textoStatus");
 
