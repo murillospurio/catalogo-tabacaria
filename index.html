@@ -483,7 +483,7 @@ let cancelado = false;
 /* === carregar produtos === */
 async function carregarProdutos() {
   try {
-    const resp = await fetch(`${API_BASE}/catalogo/${ID_MAQUINA}`);
+    const resp = await fetch(`${API_BASE}/api/produtos/${ID_MAQUINA}`);
     produtos = await resp.json();
     console.log("Resposta do servidor:", produtos);
     mostrarProdutos();
