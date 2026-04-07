@@ -1020,7 +1020,7 @@ async function entrarTelaRepouso() {
   slides.innerHTML = "";
 
   try {
-    const resp = await fetch(`${API_BASE}/api/produtos/${ID_MAQUINA}`);
+    const resp = await fetch(`${API_BASE}/catalogo/${ID_MAQUINA}`);
     const produtos = await resp.json();
 
     // 🔹 DUPLICA para loop infinito
