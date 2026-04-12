@@ -854,6 +854,34 @@ async function confirmarComForma(forma) {
        PAGAMENTO PIX
     ========================= */
 
+    if (forma === "pix" && data.qr_base64) {
+
+  overlayItens.innerHTML = `
+    <p>Escaneie o QR Code abaixo para pagar:</p>
+    <img src="data:image/png;base64,${data.qr_base64}" 
+         style="width:400px;height:400px;">
+    <p><b>Ou copie o código Pix:</b><br>${data.qr_code}</p>
+  `;
+
+  document.getElementById("pagamentoOpcoes").style.display = "none";
+  overlay.classList.add('show');
+
+  // 🔥 AGORA FICA MONITORANDO IGUAL CARTÃO
+  aguardarPagamento(payload.order_id);
+  enviandoPedido = false; // 🔥 IMPORTANTE
+
+  // 🔓 DESBLOQUEIA BOTÕES
+      document.getElementById("btnDebito").disabled = false;
+      document.getElementById("btnCredito").disabled = false;
+      document.getElementById("btnPix").disabled = false;
+
+  return;
+}
+
+    /* =========================
+       DÉBITO / CRÉDITO
+    ========================= */
+
     fecharOverlay();
 
     carrinho = {};
@@ -865,21 +893,21 @@ async function confirmarComForma(forma) {
 
     document.getElementById('itensCarrinho').innerHTML = 'Vazio';
     document.getElementById('total').textContent = '0.00';
-
+    
     tela.style.display = "flex";
     document.getElementById("btnCancelar").style.display = "block";
-
     texto.innerHTML = `
       <div class="cartaoAnimado">💳</div>
       <div style="font-size:50px;margin-top:20px">
-        Aguardando pagamento na maquininha...
+        Encoste ou insira o cartão na maquininha
       </div>
       <div style="font-size:40px;margin-top:15px;color:#ccc">
-        Pix ou cartão
+        Aguardando pagamento...
       </div>
     `;
 
     aguardarPagamento(payload.order_id);
+    document.getElementById("btnCancelar").style.display = "block";
 
   } catch (e) {
 
@@ -891,7 +919,7 @@ async function confirmarComForma(forma) {
 
   } finally {
 
-    enviandoPedido = false;
+    enviandoPedido = false; // 🔥 IMPORTANTE
 
     document.getElementById("btnDebito").disabled = false;
     document.getElementById("btnCredito").disabled = false;
