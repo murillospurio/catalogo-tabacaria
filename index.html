@@ -305,6 +305,20 @@ color:white;
   100% { transform: scale(1.2); opacity:1; }
 }
 
+@keyframes pulseX {
+  0% { transform: scale(1); opacity:0.7; }
+  100% { transform: scale(1.3); opacity:1; }
+}
+@keyframes pulseVoltar {
+  0% { transform: scale(1); opacity:0.5; }
+  100% { transform: scale(1.3); opacity:1; }
+}
+
+@keyframes moverDedo {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-10px); }
+}
+
 .voltarAnimado {
   animation: pulseVoltar 0.8s infinite alternate;
 }
@@ -787,7 +801,46 @@ async function confirmarComForma(forma) {
 
     if (!resp.ok) {
       fecharOverlay();
-      alert("Já existe um pedido em processamento. Clique em ATUALIZAR e feche o pagamento.");
+      tela.style.display = "flex";
+
+      texto.innerHTML = `
+        <div style="font-size:50px;margin-bottom:20px">
+          Já existe um pagamento em andamento
+        </div>
+
+        <div style="position:relative;display:inline-block">
+
+          <img src="maquininha.png" style="width:300px;border-radius:20px">
+
+          <!-- círculo -->
+          <div style="
+            position:absolute;
+            top:60px;
+            left:20px;
+            width:60px;
+            height:60px;
+            border-radius:50%;
+            border:5px solid red;
+            animation:pulseVoltar 1s infinite;
+          "></div>
+
+          <!-- dedo -->
+          <div style="
+            position:absolute;
+            top:40px;
+            left:10px;
+            font-size:50px;
+            animation:moverDedo 1s infinite alternate;
+          ">
+            👆
+          </div>
+
+        </div>
+
+        <div style="font-size:35px;margin-top:20px;color:#ccc">
+          Clique na seta de voltar na maquininha
+        </div>
+      `;
       enviandoPedido = false; // 🔥 IMPORTANTE
 
       document.getElementById("btnDebito").disabled = false;
@@ -915,6 +968,38 @@ async function aguardarPagamento(orderId){
       const data = await resp.json();
 
       console.log("STATUS PAGAMENTO:", data.status);
+
+      if(data.status === "rejeitado" && !finalizado){
+
+        finalizado = true;
+        clearInterval(interval);
+
+        overlay.classList.remove("show");
+        overlay.style.display = "none";
+
+        tela.style.display = "flex";
+        document.getElementById("btnCancelar").style.display = "none";
+
+        texto.innerHTML = `
+          <div style="font-size:120px;color:#dc3545;animation: pulseX 0.8s infinite alternate;">
+            ✖
+          </div>
+
+          <div style="font-size:55px;margin-top:20px">
+            Pagamento recusado
+          </div>
+
+          <div style="font-size:35px;margin-top:15px;color:#ccc">
+            Tente novamente
+          </div>
+        `;
+
+        // 🔥 volta pro catálogo depois
+        setTimeout(()=>{
+          tela.style.display = "none";
+          entrarTelaRepouso();
+        }, 4000);
+      }
 
       if(data.status === "pago" && !finalizado){
 
