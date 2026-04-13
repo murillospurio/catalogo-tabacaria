@@ -610,7 +610,24 @@ function abrirCancelamento(){
   document.getElementById("telaCancelamento").style.display = "flex";
 }
 
-function fecharCancelamento(){
+async function fecharCancelamento(){
+
+  // 🔥 se saiu da tela → cancela também
+  if(ultimoPedido){
+    try{
+      await fetch(`${API_BASE}/cancelar_pagamento/${ID_MAQUINA}/${ultimoPedido}`, {
+        method: "POST"
+      });
+    }catch(e){
+      console.log("erro ao cancelar");
+    }
+
+    ultimoPedido = null;
+  }
+
+  carrinho = {};
+  atualizarCarrinho();
+
   document.getElementById("telaCancelamento").style.display = "none";
 }
 
@@ -710,7 +727,23 @@ document.getElementById('verPedidoBtn').addEventListener('click', ()=>{
 });
 
 // Botão "Cancelar" dentro do overlay
-function fecharOverlay(){
+async function fecharOverlay(){
+
+  if(ultimoPedido){
+    try{
+      await fetch(`${API_BASE}/cancelar_pagamento/${ID_MAQUINA}/${ultimoPedido}`, {
+        method: "POST"
+      });
+    }catch(e){
+      console.log("erro ao cancelar");
+    }
+
+    ultimoPedido = null;
+  }
+
+  carrinho = {};
+  atualizarCarrinho();
+
   overlay.classList.remove('show');
   pagamentoOpcoes.style.display = 'none';
 }
@@ -731,6 +764,8 @@ function fecharTelaFinal(){
 }
 /* === confirmar pedido === */
 async function confirmarComForma(forma) {
+
+  cancelado = false;
 
   if (enviandoPedido) return; // 🔥 trava duplicação
 
