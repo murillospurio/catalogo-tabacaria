@@ -612,23 +612,8 @@ function abrirCancelamento(){
 
 async function fecharCancelamento(){
 
-  // 🔥 se saiu da tela → cancela também
-  if(ultimoPedido){
-    try{
-      await fetch(`${API_BASE}/cancelar_pagamento/${ID_MAQUINA}/${ultimoPedido}`, {
-        method: "POST"
-      });
-    }catch(e){
-      console.log("erro ao cancelar");
-    }
-
-    ultimoPedido = null;
-  }
-
-  carrinho = {};
-  atualizarCarrinho();
-
   document.getElementById("telaCancelamento").style.display = "none";
+
 }
 
 async function confirmarCancelamento(){
@@ -729,23 +714,9 @@ document.getElementById('verPedidoBtn').addEventListener('click', ()=>{
 // Botão "Cancelar" dentro do overlay
 async function fecharOverlay(){
 
-  if(ultimoPedido){
-    try{
-      await fetch(`${API_BASE}/cancelar_pagamento/${ID_MAQUINA}/${ultimoPedido}`, {
-        method: "POST"
-      });
-    }catch(e){
-      console.log("erro ao cancelar");
-    }
-
-    ultimoPedido = null;
-  }
-
-  carrinho = {};
-  atualizarCarrinho();
-
   overlay.classList.remove('show');
   pagamentoOpcoes.style.display = 'none';
+
 }
 
 function abrirMercadoPago(valor, descricao) {
