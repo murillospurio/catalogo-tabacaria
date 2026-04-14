@@ -388,34 +388,25 @@ color:white;
 
   <h2 style="font-size:60px;">⚠️ Cancelar operação</h2>
 
-  <div style="margin:30px;text-align:center;">
+<div style="margin:30px;text-align:center;">
 
-  <div class="voltarAnimado" style="font-size:100px;margin-bottom:20px;">
-    ←
-  </div>
-
-  <p style="font-size:45px;margin-bottom:20px;">
-    Clique no botão voltar da maquininha
+  <p style="font-size:45px;margin-bottom:30px;">
+    Pressione na maquininha
   </p>
 
-  <p style="font-size:35px;color:#ccc;">
-    Depois confirme abaixo
+  <img src="maquininha.png" style="
+    width:250px;
+    margin-bottom:30px;
+    border-radius:20px;
+  ">
+
+  <p style="font-size:40px;color:#ccc;">
+    e depois pressione voltar (←) para cancelar o pedido
   </p>
 
 </div>
 
-  <div style="display:flex;gap:40px;margin-top:30px;">
-
-    <button onclick="fecharCancelamento()" style="
-      font-size:40px;
-      padding:20px 40px;
-      border-radius:15px;
-      background:#6c757d;
-      color:white;
-      border:none;
-    ">
-      ← Voltar
-    </button>
+  <div style="display:flex;justify-content:center;margin-top:30px;">
 
     <button onclick="confirmarCancelamento()" style="
       font-size:40px;
@@ -811,40 +802,15 @@ async function confirmarComForma(forma) {
 
       texto.innerHTML = `
         <div style="font-size:50px;margin-bottom:20px">
-          Já existe um pagamento em andamento
+          Erro ao enviar pedido
+        </div>
+
+        <div style="font-size:40px;margin-bottom:30px;color:#ccc">
+          Cancele a cobrança pendente pressionando ← na maquininha
         </div>
 
         <div style="position:relative;display:inline-block">
-
           <img src="maquininha.png" style="width:300px;border-radius:20px">
-
-          <!-- círculo -->
-          <div style="
-            position:absolute;
-            top:60px;
-            left:20px;
-            width:60px;
-            height:60px;
-            border-radius:50%;
-            border:5px solid red;
-            animation:pulseVoltar 1s infinite;
-          "></div>
-
-          <!-- dedo -->
-          <div style="
-            position:absolute;
-            top:40px;
-            left:10px;
-            font-size:50px;
-            animation:moverDedo 1s infinite alternate;
-          ">
-            👆
-          </div>
-
-        </div>
-
-        <div style="font-size:35px;margin-top:20px;color:#ccc">
-          Clique na seta de voltar na maquininha
         </div>
       `;
       enviandoPedido = false; // 🔥 IMPORTANTE
@@ -866,7 +832,6 @@ async function confirmarComForma(forma) {
     <p>Escaneie o QR Code abaixo para pagar:</p>
     <img src="data:image/png;base64,${data.qr_base64}" 
          style="width:400px;height:400px;">
-    <p><b>Ou copie o código Pix:</b><br>${data.qr_code}</p>
   `;
 
   document.getElementById("pagamentoOpcoes").style.display = "none";
@@ -905,7 +870,7 @@ async function confirmarComForma(forma) {
     texto.innerHTML = `
       <div class="cartaoAnimado">💳</div>
       <div style="font-size:50px;margin-top:20px">
-        Encoste ou insira o cartão na maquininha
+        Aproxime ou insira o cartão na maquininha
       </div>
       <div style="font-size:40px;margin-top:15px;color:#ccc">
         Aguardando pagamento...
