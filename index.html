@@ -19,7 +19,7 @@ h1 {
   text-shadow:1px 1px 5px rgba(0,0,0,0.7);
   margin-top:20px;
   margin-bottom: 10px;
-  font-size: 30px;
+  font-size: 40px;
 }
 /* Produtos */
 #produtos {
@@ -1205,6 +1205,11 @@ function sairTelaRepouso() {
   tela.style.display = "none";
   produtosDiv.style.display = "flex";
   clearInterval(timerCarrossel);
+  
+  zerarCarrinhoTotal();
+  carrinho = {};
+  ultimoPedido = null;
+
   carregarProdutos();
 
   setTimeout(() => {
