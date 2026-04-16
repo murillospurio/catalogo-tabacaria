@@ -623,8 +623,20 @@ async function fecharCancelamento(){
 
 }
 
+function abrirCancelamento(){
+  document.getElementById("telaCancelamento").style.display = "flex";
+}
+
+async function fecharCancelamento(){
+
+  document.getElementById("telaCancelamento").style.display = "none";
+
+}
+
 async function confirmarCancelamento(){
+
   cancelado = true;
+  emPagamento = false; // 🔥 LIBERA SISTEMA
 
   try{
     if(ultimoPedido){
@@ -636,14 +648,24 @@ async function confirmarCancelamento(){
     console.log("erro ao cancelar pagamento");
   }
 
+  // 🔥 FECHA TODAS AS TELAS
   document.getElementById("telaCancelamento").style.display = "none";
   document.getElementById("telaStatus").style.display = "none";
 
+  overlay.classList.remove("show");
+  overlay.style.display = "none";
+  pagamentoOpcoes.style.display = "none";
+
+  // 🔥 LIMPA TUDO
   zerarCarrinhoTotal();
 
   ultimoPedido = null;
 
+  // 🔥 RECARREGA LIMPO
   carregarProdutos();
+
+  // 🔥 GARANTE QUE VOLTA AO NORMAL
+  iniciarTimerInatividade();
 }
 
 /* === atualizar carrinho === */
