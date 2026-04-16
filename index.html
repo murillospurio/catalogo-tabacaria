@@ -485,6 +485,7 @@ let ultimoPedido = null;
 let enviandoPedido = false;
 let cancelado = false;
 let emPagamento = false;
+let intervalPagamento = null;
 
 /* === carregar produtos === */
 async function carregarProdutos() {
@@ -623,20 +624,15 @@ async function fecharCancelamento(){
 
 }
 
-function abrirCancelamento(){
-  document.getElementById("telaCancelamento").style.display = "flex";
-}
-
-async function fecharCancelamento(){
-
-  document.getElementById("telaCancelamento").style.display = "none";
-
-}
-
 async function confirmarCancelamento(){
 
   cancelado = true;
   emPagamento = false; // 🔥 LIBERA SISTEMA
+
+  if(intervalPagamento){
+    clearInterval(intervalPagamento);
+    intervalPagamento = null;
+  }
 
   try{
     if(ultimoPedido){
@@ -693,13 +689,26 @@ function atualizarCarrinho() {
 
 /* === cancelar pedido === */
 function cancelarPedido() {
+
+  cancelado = true;
+  emPagamento = false;
+
+  if(intervalPagamento){
+    clearInterval(intervalPagamento);
+    intervalPagamento = null;
+  }
+
   zerarCarrinhoTotal();
 
   overlay.classList.remove('show');
   overlay.style.display = "none";
   pagamentoOpcoes.style.display = 'none';
 
+  ultimoPedido = null;
+
   iniciarTimerInatividade();
+
+  cancelado = false; // 🔥 garante próximo fluxo limpo
 }
 
 /* === OVERLAY (VER PEDIDO) === */
@@ -958,10 +967,11 @@ async function aguardarPagamento(orderId){
 
   let finalizado = false; // 🔥 evita executar duas vezes
 
-  const interval = setInterval(async () => {
+  intervalPagamento = setInterval(async () => {
 
     if(cancelado){
-    clearInterval(interval);
+    clearInterval(intervalPagamento);
+    intervalPagamento = null;
     return;
   }
 
@@ -975,7 +985,8 @@ async function aguardarPagamento(orderId){
       if(data.status === "rejeitado" && !finalizado){
 
         finalizado = true;
-        clearInterval(interval);
+        clearInterval(intervalPagamento);
+        intervalPagamento = null;
 
         emPagamento = false; // 🔥 FALTAVA ISSO
 
@@ -1011,7 +1022,8 @@ async function aguardarPagamento(orderId){
         document.getElementById("btnCancelar").style.display = "none";
 
         finalizado = true;
-        clearInterval(interval);
+        clearInterval(intervalPagamento);
+        intervalPagamento = null;
 
         // ==========================
         // 🔥 ESCONDE OVERLAY (QR CODE)
