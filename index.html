@@ -484,6 +484,7 @@ let timerLimpeza = null;
 let ultimoPedido = null;
 let enviandoPedido = false;
 let cancelado = false;
+let emPagamento = false;
 
 /* === carregar produtos === */
 async function carregarProdutos() {
@@ -548,6 +549,21 @@ function mostrarProdutos() {
     }
     destacarCentral();
   }, 400);
+}
+
+function zerarCarrinhoTotal() {
+  carrinho = {};
+
+  produtos.forEach(p => {
+    const qtdEl = document.getElementById(`qtd-${p.id}`);
+    const estoqueEl = document.getElementById(`estoque-${p.id}`);
+
+    if (qtdEl) qtdEl.textContent = "0";
+    if (estoqueEl) estoqueEl.textContent = p.estoque;
+  });
+
+  document.getElementById('itensCarrinho').innerHTML = 'Vazio';
+  document.getElementById('total').textContent = '0.00';
 }
 
 function destacarCentral() {
@@ -623,8 +639,7 @@ async function confirmarCancelamento(){
   document.getElementById("telaCancelamento").style.display = "none";
   document.getElementById("telaStatus").style.display = "none";
 
-  carrinho = {};
-  atualizarCarrinho();
+  zerarCarrinhoTotal();
 
   ultimoPedido = null;
 
@@ -656,15 +671,13 @@ function atualizarCarrinho() {
 
 /* === cancelar pedido === */
 function cancelarPedido() {
-  for (let id in carrinho) {
-    carrinho[id] = 0;
-    const produto = produtos.find(p => p.id == id);
-    if (produto) {
-      document.getElementById(`qtd-${id}`).textContent = "0";
-      document.getElementById(`estoque-${id}`).textContent = produto.estoque;
-    }
-  }
-  atualizarCarrinho();
+  zerarCarrinhoTotal();
+
+  overlay.classList.remove('show');
+  overlay.style.display = "none";
+  pagamentoOpcoes.style.display = 'none';
+
+  iniciarTimerInatividade();
 }
 
 /* === OVERLAY (VER PEDIDO) === */
@@ -732,6 +745,7 @@ async function confirmarComForma(forma) {
   if (enviandoPedido) return; // 🔥 trava duplicação
 
   enviandoPedido = true;
+  emPagamento = true; // 🔥 BLOQUEIA MODO REPOUSO
 
   // 🔒 BLOQUEIA BOTÕES
   document.getElementById("btnDebito").disabled = true;
@@ -763,7 +777,8 @@ async function confirmarComForma(forma) {
 
   if (items.length === 0) {
     alert('Carrinho vazio!');
-    enviandoPedido = false; // 🔥 IMPORTANTE
+    enviandoPedido = false;
+    emPagamento = false;// 🔥 IMPORTANTE
 
     // 🔓 DESBLOQUEIA BOTÕES
     document.getElementById("btnDebito").disabled = false;
@@ -813,7 +828,8 @@ async function confirmarComForma(forma) {
           <img src="maquininha.png" style="width:300px;border-radius:20px">
         </div>
       `;
-      enviandoPedido = false; // 🔥 IMPORTANTE
+      enviandoPedido = false;
+      emPagamento = false;// 🔥 IMPORTANTE
 
       document.getElementById("btnDebito").disabled = false;
       document.getElementById("btnCredito").disabled = false;
@@ -855,15 +871,7 @@ async function confirmarComForma(forma) {
 
     fecharOverlay();
 
-    carrinho = {};
-
-    produtos.forEach(p => {
-      document.getElementById(`qtd-${p.id}`).textContent = "0";
-      document.getElementById(`estoque-${p.id}`).textContent = p.estoque;
-    });
-
-    document.getElementById('itensCarrinho').innerHTML = 'Vazio';
-    document.getElementById('total').textContent = '0.00';
+    zerarCarrinhoTotal();
     
     tela.style.display = "flex";
     document.getElementById("btnCancelar").style.display = "block";
@@ -887,6 +895,8 @@ async function confirmarComForma(forma) {
     alert("Falha de conexão. Abra o terminal clicando no botão verde e cancele a operação.");
 
     fecharOverlay();
+
+    emPagamento = false;
 
   } finally {
 
@@ -944,6 +954,8 @@ async function aguardarPagamento(orderId){
 
         finalizado = true;
         clearInterval(interval);
+
+        emPagamento = false; // 🔥 FALTAVA ISSO
 
         overlay.classList.remove("show");
         overlay.style.display = "none";
@@ -1034,6 +1046,7 @@ async function aguardarPagamento(orderId){
 
 }
 async function aguardarEntrega(orderId){
+
   document.getElementById("btnCancelar").style.display = "none";
 
   const texto = document.getElementById("textoStatus");
@@ -1056,6 +1069,14 @@ async function aguardarEntrega(orderId){
           document.getElementById("opcaoNota").style.display = "block";
         },2000);
 
+        // 🔥 AQUI É O MAIS IMPORTANTE
+        setTimeout(()=>{
+
+          emPagamento = false;        // 🔓 libera o sistema
+          zerarCarrinhoTotal();       // 🧹 limpa tudo
+          entrarTelaRepouso();        // 💤 volta pro catálogo
+
+        },6000);
       }
 
     }catch(e){
@@ -1146,7 +1167,10 @@ function sairTelaRepouso() {
 
 function iniciarTimerInatividade() {
   clearTimeout(timerInatividade);
-  timerInatividade = setTimeout(entrarTelaRepouso, 120000); // volta pra tela após 2min
+
+  if (emPagamento) return; // 🔥 NÃO entra em repouso durante pagamento
+
+  timerInatividade = setTimeout(entrarTelaRepouso, 120000);
 }
 
 function notaNao(){
@@ -1202,6 +1226,8 @@ window.addEventListener("DOMContentLoaded", () => {
   iniciarTimerInatividade(); // só entra em repouso após 1 minuto sem interação
   carregarProdutos();
 });
+
+document.body.addEventListener("click", iniciarTimerInatividade);
 
 </script>
 </body>
