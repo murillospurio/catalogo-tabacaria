@@ -628,6 +628,7 @@ async function confirmarCancelamento(){
 
   cancelado = true;
   emPagamento = false; // 🔥 LIBERA SISTEMA
+  enviandoPedido = false;
 
   if(intervalPagamento){
     clearInterval(intervalPagamento);
@@ -692,6 +693,7 @@ function cancelarPedido() {
 
   cancelado = true;
   emPagamento = false;
+  enviandoPedido = false;
 
   if(intervalPagamento){
     clearInterval(intervalPagamento);
