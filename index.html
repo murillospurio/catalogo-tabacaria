@@ -649,8 +649,7 @@ async function confirmarCancelamento(){
   document.getElementById("telaCancelamento").style.display = "none";
   document.getElementById("telaStatus").style.display = "none";
 
-  overlay.classList.remove("show");
-  overlay.style.display = "none";
+  fecharOverlayTotal();
   pagamentoOpcoes.style.display = "none";
 
   // 🔥 LIMPA TUDO
@@ -704,8 +703,7 @@ function cancelarPedido() {
 
   zerarCarrinhoTotal();
 
-  overlay.classList.remove('show');
-  overlay.style.display = "none";
+  fecharOverlayTotal();
   pagamentoOpcoes.style.display = 'none';
 
   ultimoPedido = null;
@@ -747,6 +745,8 @@ document.getElementById('verPedidoBtn').addEventListener('click', ()=>{
     pagamentoOpcoes.style.display = 'flex';
   }
 
+  overlay.style.display = "flex";
+  overlay.style.pointerEvents = "all";
   overlay.classList.add('show');
 });
 
@@ -755,6 +755,7 @@ async function fecharOverlay(){
 
   overlay.classList.remove('show');
   pagamentoOpcoes.style.display = 'none';
+  overlay.style.pointerEvents = "none";
 
 }
 
@@ -879,6 +880,8 @@ async function confirmarComForma(forma) {
 
     if (forma === "pix" && data.qr_base64) {
 
+  overlayItens.innerHTML = '';
+
   overlayItens.innerHTML = `
     <p>Escaneie o QR Code abaixo para pagar:</p>
     <img src="data:image/png;base64,${data.qr_base64}" 
@@ -886,6 +889,8 @@ async function confirmarComForma(forma) {
   `;
 
   document.getElementById("pagamentoOpcoes").style.display = "none";
+  overlay.style.display = "flex";
+  overlay.style.pointerEvents = "all";
   overlay.classList.add('show');
 
   // 🔥 AGORA FICA MONITORANDO IGUAL CARTÃO
@@ -944,6 +949,7 @@ async function confirmarComForma(forma) {
   }
 }
 
+
 let slideIndex = 0;
 let timerCarrossel = null;
 let timerInatividade = null;
@@ -962,6 +968,14 @@ produtosDiv.addEventListener('scroll', () => {
 
 window.addEventListener('resize', destacarCentral);
 setTimeout(destacarCentral, 400);
+
+function fecharOverlayTotal() {
+  const overlay = document.getElementById("overlay");
+
+  overlay.classList.remove("show");
+  overlay.style.display = "none";
+  overlay.style.pointerEvents = "none";
+}
 
 async function aguardarPagamento(orderId){
 
@@ -994,8 +1008,7 @@ async function aguardarPagamento(orderId){
 
         emPagamento = false; // 🔥 FALTAVA ISSO
 
-        overlay.classList.remove("show");
-        overlay.style.display = "none";
+        fecharOverlayTotal();
 
         tela.style.display = "flex";
         document.getElementById("btnCancelar").style.display = "none";
@@ -1032,8 +1045,7 @@ async function aguardarPagamento(orderId){
         // ==========================
         // 🔥 ESCONDE OVERLAY (QR CODE)
         // ==========================
-        overlay.classList.remove("show");
-        overlay.style.display = "none";
+        fecharOverlayTotal();
 
         // ==========================
         // 🔥 MOSTRA TELA PRETA
