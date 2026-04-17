@@ -1071,8 +1071,6 @@ async function aguardarPagamento(orderId){
 
       if(data.status === "pago" && !finalizado){
 
-        pedidoFinalizado = true;
-
         document.getElementById("btnCancelar").style.display = "none";
 
         finalizado = true;
@@ -1130,6 +1128,8 @@ async function aguardarPagamento(orderId){
             return;
           }
 
+          if(orderId !== ultimoPedido) return;
+
           texto.innerText = "Seu produto está sendo liberado. Aguarde...";
             aguardarEntrega(orderId);
 
@@ -1146,6 +1146,10 @@ async function aguardarPagamento(orderId){
   }
 async function aguardarEntrega(orderId){
 
+  if(orderId !== ultimoPedido){
+    return; // 🔥 IGNORA ENTREGA DE PEDIDO ANTIGO
+  }
+
   document.getElementById("btnCancelar").style.display = "none";
 
   const texto = document.getElementById("textoStatus");
@@ -1161,7 +1165,7 @@ async function aguardarEntrega(orderId){
         return; // 🔥 ignora resposta antiga
       }
 
-      if(data.status === "entregue"){
+      if(data.status === "entregue" && orderId === ultimoPedido){
 
         pedidoFinalizado = true;
 
