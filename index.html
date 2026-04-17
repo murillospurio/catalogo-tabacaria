@@ -11,7 +11,7 @@ body {
   background: url('fundo.png') no-repeat center center fixed;
   background-size: cover;
   overflow-x: hidden;
-  font-size: 60px; 
+  font-size: 80px; 
 }
 h1 {
   text-align:center;
@@ -488,6 +488,8 @@ let cancelado = false;
 let emPagamento = false;
 let intervalEntrega = null;
 let intervalPagamento = null;
+let timeoutEntrega = null;
+let pedidoFinalizado = false;
 
 /* === carregar produtos === */
 async function carregarProdutos() {
@@ -631,14 +633,21 @@ async function confirmarCancelamento(){
   cancelado = true;
   emPagamento = false; // 🔥 LIBERA SISTEMA
   enviandoPedido = false;
+  pedidoFinalizado = true;
 
   if(intervalPagamento){
     clearInterval(intervalPagamento);
     intervalPagamento = null;
   }
+
   if(intervalEntrega){
   clearInterval(intervalEntrega);
   intervalEntrega = null;
+  }
+
+  if(timeoutEntrega){
+  clearTimeout(timeoutEntrega);
+  timeoutEntrega = null;
   }
 
   try{
@@ -701,14 +710,21 @@ function cancelarPedido() {
   cancelado = true;
   emPagamento = false;
   enviandoPedido = false;
+  pedidoFinalizado = true;
 
   if(intervalPagamento){
     clearInterval(intervalPagamento);
     intervalPagamento = null;
   }
+
   if(intervalEntrega){
   clearInterval(intervalEntrega);
   intervalEntrega = null;
+  }
+
+  if(timeoutEntrega){
+  clearTimeout(timeoutEntrega);
+  timeoutEntrega = null;
   }
 
   zerarCarrinhoTotal();
@@ -787,6 +803,13 @@ function fecharTelaFinal(){
 async function confirmarComForma(forma) {
 
   cancelado = false;
+
+  if(timeoutEntrega){
+  clearTimeout(timeoutEntrega);
+  timeoutEntrega = null;
+  }
+
+  pedidoFinalizado = false;
 
   if (enviandoPedido) return; // 🔥 trava duplicação
 
@@ -1008,6 +1031,10 @@ async function aguardarPagamento(orderId){
       const resp = await fetch(`${API_BASE}/status_pagamento/${orderId}`);
       const data = await resp.json();
 
+      if(cancelado || pedidoFinalizado){
+        return;
+      }
+
       console.log("STATUS PAGAMENTO:", data.status);
 
       if(data.status === "rejeitado" && !finalizado){
@@ -1048,6 +1075,8 @@ async function aguardarPagamento(orderId){
 
         document.getElementById("btnCancelar").style.display = "none";
 
+        pedidoFinalizado = true;
+
         finalizado = true;
         clearInterval(intervalPagamento);
         intervalPagamento = null;
@@ -1078,8 +1107,15 @@ async function aguardarPagamento(orderId){
           </div>
         `;
 
-        // pequena pausa pra efeito visual
+        if(timeoutEntrega){
+          clearTimeout(timeoutEntrega);
+          timeoutEntrega = null;
+        }
+
+        // animação aprovado
         setTimeout(() => {
+
+          if(cancelado || pedidoFinalizado) return;
 
           texto.innerHTML = `
             <div style="font-size:100px;color:#28a745">✔</div>
@@ -1090,21 +1126,24 @@ async function aguardarPagamento(orderId){
 
         }, 1500);
 
-        // continua fluxo normal
-        setTimeout(() => {
-          texto.innerText = "Seu produto está sendo liberado. Aguarde...";
-          aguardarEntrega(orderId);
-        }, 3000);
+        timeoutEntrega = setTimeout(() => {
 
+          if(cancelado || pedidoFinalizado) return;
+
+          texto.innerText = "Seu produto está sendo liberado. Aguarde...";
+            aguardarEntrega(orderId);
+
+          }, 3000);
+
+        }
+
+      }catch(e){
+        console.log("erro ao verificar pagamento...");
       }
 
-    }catch(e){
-      console.log("erro ao verificar pagamento...");
-    }
+    },2000);
 
-  },2000);
-
-}
+  }
 async function aguardarEntrega(orderId){
 
   document.getElementById("btnCancelar").style.display = "none";
@@ -1123,6 +1162,8 @@ async function aguardarEntrega(orderId){
       }
 
       if(data.status === "entregue"){
+
+        pedidoFinalizado = true;
 
         clearInterval(intervalEntrega);
         intervalEntrega = null;
