@@ -11,7 +11,7 @@ body {
   background: url('fundo.png') no-repeat center center fixed;
   background-size: cover;
   overflow-x: hidden;
-  font-size: 40px; 
+  font-size: 60px; 
 }
 h1 {
   text-align:center;
@@ -486,6 +486,7 @@ let ultimoPedido = null;
 let enviandoPedido = false;
 let cancelado = false;
 let emPagamento = false;
+let intervalEntrega = null;
 let intervalPagamento = null;
 
 /* === carregar produtos === */
@@ -635,6 +636,10 @@ async function confirmarCancelamento(){
     clearInterval(intervalPagamento);
     intervalPagamento = null;
   }
+  if(intervalEntrega){
+  clearInterval(intervalEntrega);
+  intervalEntrega = null;
+  }
 
   try{
     if(ultimoPedido){
@@ -700,6 +705,10 @@ function cancelarPedido() {
   if(intervalPagamento){
     clearInterval(intervalPagamento);
     intervalPagamento = null;
+  }
+  if(intervalEntrega){
+  clearInterval(intervalEntrega);
+  intervalEntrega = null;
   }
 
   zerarCarrinhoTotal();
@@ -1102,16 +1111,21 @@ async function aguardarEntrega(orderId){
 
   const texto = document.getElementById("textoStatus");
 
-  const interval = setInterval(async () => {
+  intervalEntrega = setInterval(async () => {
 
     try{
 
       const resp = await fetch(`${API_BASE}/status_entrega/${orderId}`);
       const data = await resp.json();
 
+      if(cancelado){
+        return; // 🔥 ignora resposta antiga
+      }
+
       if(data.status === "entregue"){
 
-        clearInterval(interval);
+        clearInterval(intervalEntrega);
+        intervalEntrega = null;
 
         texto.innerText = "Pedido entregue!";
 
