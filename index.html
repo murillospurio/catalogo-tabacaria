@@ -803,14 +803,25 @@ function fecharTelaFinal(){
 /* === confirmar pedido === */
 async function confirmarComForma(forma) {
 
+  // 🔥 RESET TOTAL DO ESTADO
   cancelado = false;
+  pedidoFinalizado = false;
+  pagamentoConfirmado = false;
 
-  if(timeoutEntrega){
-  clearTimeout(timeoutEntrega);
-  timeoutEntrega = null;
+  if(intervalPagamento){
+    clearInterval(intervalPagamento);
+    intervalPagamento = null;
   }
 
-  pedidoFinalizado = false;
+  if(intervalEntrega){
+    clearInterval(intervalEntrega);
+    intervalEntrega = null;
+  }
+
+  if(timeoutEntrega){
+    clearTimeout(timeoutEntrega);
+    timeoutEntrega = null;
+  }
 
   if (enviandoPedido) return; // 🔥 trava duplicação
 
@@ -869,7 +880,11 @@ async function confirmarComForma(forma) {
 
   const tela = document.getElementById("telaStatus");
   const texto = document.getElementById("textoStatus");
-  
+
+  document.getElementById("opcaoNota").style.display = "none";
+  document.getElementById("telaTelefone").style.display = "none";
+  texto.style.display = "block";
+  texto.innerHTML = "";
 
   try {
 
@@ -957,8 +972,9 @@ async function confirmarComForma(forma) {
       </div>
     `;
 
-    aguardarPagamento(payload.order_id);
-    document.getElementById("btnCancelar").style.display = "block";
+    setTimeout(() => {
+      aguardarPagamento(payload.order_id);
+    }, 1500);
 
   } catch (e) {
 
@@ -1013,9 +1029,9 @@ async function aguardarPagamento(orderId){
 
   const texto = document.getElementById("textoStatus");
   const tela = document.getElementById("telaStatus");
-  const overlay = document.getElementById("overlay");
 
   let finalizado = false; // 🔥 evita executar duas vezes
+  let inicio = Date.now();
 
   intervalPagamento = setInterval(async () => {
 
@@ -1040,7 +1056,6 @@ async function aguardarPagamento(orderId){
 
         finalizado = true;
         clearInterval(intervalPagamento);
-        intervalPagamento = null;
 
         emPagamento = false; // 🔥 FALTAVA ISSO
 
@@ -1070,7 +1085,14 @@ async function aguardarPagamento(orderId){
         }, 4000);
       }
 
-      if(data.status === "pago" && !finalizado){
+      if(data.status === "pago" && !finalizado && emPagamento){
+
+        if(Date.now() - inicio < 2000){
+          console.log("Ignorando pago muito rápido");
+          return;
+        }
+
+        pagamentoConfirmado = true;
 
         document.getElementById("btnCancelar").style.display = "none";
 
@@ -1142,6 +1164,10 @@ async function aguardarPagamento(orderId){
 
 async function aguardarEntrega(orderId){
 
+  if(!pagamentoConfirmado){
+    return;
+  }
+
   if(orderId !== ultimoPedido){
     return; // 🔥 IGNORA ENTREGA DE PEDIDO ANTIGO
   }
@@ -1161,7 +1187,12 @@ async function aguardarEntrega(orderId){
         return; // 🔥 ignora resposta antiga
       }
 
-      if(data.status === "entregue" && orderId === ultimoPedido && emPagamento){
+      if(
+        data.status === "entregue" &&
+        orderId === ultimoPedido &&
+        pagamentoConfirmado === true &&
+        pedidoFinalizado === false
+      ){
 
         pedidoFinalizado = true;
 
