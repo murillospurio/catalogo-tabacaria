@@ -490,6 +490,7 @@ let intervalEntrega = null;
 let intervalPagamento = null;
 let timeoutEntrega = null;
 let pedidoFinalizado = false;
+let pagamentoConfirmado = false;
 
 /* === carregar produtos === */
 async function carregarProdutos() {
@@ -1019,10 +1020,10 @@ async function aguardarPagamento(orderId){
   intervalPagamento = setInterval(async () => {
 
     if(cancelado){
-    clearInterval(intervalPagamento);
-    intervalPagamento = null;
-    return;
-  }
+      clearInterval(intervalPagamento);
+      intervalPagamento = null;
+      return;
+    }
 
     try{
 
@@ -1077,6 +1078,8 @@ async function aguardarPagamento(orderId){
         clearInterval(intervalPagamento);
         intervalPagamento = null;
 
+        document.getElementById("btnCancelar").style.display = "none";
+
         // ==========================
         // 🔥 ESCONDE OVERLAY (QR CODE)
         // ==========================
@@ -1097,37 +1100,45 @@ async function aguardarPagamento(orderId){
         // 🔥 ANIMAÇÃO TIPO MÁQUINA
         // ==========================
         texto.innerHTML = `
-  <div style="font-size:80px">⏳</div>
-  <div style="font-size:50px;margin-top:20px">
-    Processando pagamento...
-  </div>
-`;
+          <div style="font-size:80px">⏳</div>
+          <div style="font-size:50px;margin-top:20px">
+            Processando pagamento...
+          </div>
+        `;
 
 // animação aprovado
-setTimeout(() => {
+        setTimeout(() => {
 
-  if(cancelado) return;
+        if(cancelado) return;
+        if(orderId !== ultimoPedido) return;
 
-  texto.innerHTML = `
-    <div style="font-size:100px;color:#28a745">✔</div>
-    <div style="font-size:50px;margin-top:20px">
-      Pagamento aprovado!
-    </div>
-  `;
+        texto.innerHTML = `
+          <div style="font-size:100px;color:#28a745">✔</div>
+          <div style="font-size:50px;margin-top:20px">
+            Pagamento aprovado!
+          </div>
+        `;
 
-}, 1500);
+      }, 1500);
 
 // 🔥 AGORA IGUAL PIX (SEM TIMEOUT BUGADO)
-setTimeout(() => {
+      setTimeout(() => {
 
-  if(cancelado) return;
+        if(cancelado) return;
 
-  if(orderId !== ultimoPedido) return;
+        if(orderId !== ultimoPedido) return;
 
-  texto.innerText = "Seu produto está sendo liberado. Aguarde...";
-  aguardarEntrega(orderId);
+        texto.innerText = "Seu produto está sendo liberado. Aguarde...";
+        aguardarEntrega(orderId);
 
-}, 3000);
+      }, 3000);
+      }
+    }catch(e){
+      console.log("erro ao verificar pagamento...");
+    }
+
+  },2000);
+}
 
 async function aguardarEntrega(orderId){
 
