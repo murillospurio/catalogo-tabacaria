@@ -1031,7 +1031,7 @@ async function aguardarPagamento(orderId){
       const resp = await fetch(`${API_BASE}/status_pagamento/${orderId}`);
       const data = await resp.json();
 
-      if(cancelado || pedidoFinalizado){
+      if(cancelado){
         return;
       }
 
@@ -1073,9 +1073,9 @@ async function aguardarPagamento(orderId){
 
       if(data.status === "pago" && !finalizado){
 
-        document.getElementById("btnCancelar").style.display = "none";
-
         pedidoFinalizado = true;
+
+        document.getElementById("btnCancelar").style.display = "none";
 
         finalizado = true;
         clearInterval(intervalPagamento);
@@ -1115,7 +1115,7 @@ async function aguardarPagamento(orderId){
         // animação aprovado
         setTimeout(() => {
 
-          if(cancelado || pedidoFinalizado) return;
+          if(cancelado) return;
 
           texto.innerHTML = `
             <div style="font-size:100px;color:#28a745">✔</div>
@@ -1128,7 +1128,9 @@ async function aguardarPagamento(orderId){
 
         timeoutEntrega = setTimeout(() => {
 
-          if(cancelado || pedidoFinalizado) return;
+          if(cancelado){
+            return;
+          }
 
           texto.innerText = "Seu produto está sendo liberado. Aguarde...";
             aguardarEntrega(orderId);
