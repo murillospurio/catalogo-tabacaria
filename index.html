@@ -1097,53 +1097,38 @@ async function aguardarPagamento(orderId){
         // 🔥 ANIMAÇÃO TIPO MÁQUINA
         // ==========================
         texto.innerHTML = `
-          <div style="font-size:80px">⏳</div>
-          <div style="font-size:50px;margin-top:20px">
-            Processando pagamento...
-          </div>
-        `;
+  <div style="font-size:80px">⏳</div>
+  <div style="font-size:50px;margin-top:20px">
+    Processando pagamento...
+  </div>
+`;
 
-        if(timeoutEntrega){
-          clearTimeout(timeoutEntrega);
-          timeoutEntrega = null;
-        }
+// animação aprovado
+setTimeout(() => {
 
-        // animação aprovado
-        setTimeout(() => {
+  if(cancelado) return;
 
-          if(cancelado) return;
+  texto.innerHTML = `
+    <div style="font-size:100px;color:#28a745">✔</div>
+    <div style="font-size:50px;margin-top:20px">
+      Pagamento aprovado!
+    </div>
+  `;
 
-          texto.innerHTML = `
-            <div style="font-size:100px;color:#28a745">✔</div>
-            <div style="font-size:50px;margin-top:20px">
-              Pagamento aprovado!
-            </div>
-          `;
+}, 1500);
 
-        }, 1500);
+// 🔥 AGORA IGUAL PIX (SEM TIMEOUT BUGADO)
+setTimeout(() => {
 
-        timeoutEntrega = setTimeout(() => {
+  if(cancelado) return;
 
-          if(cancelado){
-            return;
-          }
+  if(orderId !== ultimoPedido) return;
 
-          if(orderId !== ultimoPedido) return;
+  texto.innerText = "Seu produto está sendo liberado. Aguarde...";
+  aguardarEntrega(orderId);
 
-          texto.innerText = "Seu produto está sendo liberado. Aguarde...";
-            aguardarEntrega(orderId);
+}, 3000);
 
-          }, 3000);
-
-        }
-
-      }catch(e){
-        console.log("erro ao verificar pagamento...");
-      }
-
-    },2000);
-
-  }
 async function aguardarEntrega(orderId){
 
   if(orderId !== ultimoPedido){
@@ -1165,7 +1150,7 @@ async function aguardarEntrega(orderId){
         return; // 🔥 ignora resposta antiga
       }
 
-      if(data.status === "entregue" && orderId === ultimoPedido){
+      if(data.status === "entregue" && orderId === ultimoPedido && emPagamento){
 
         pedidoFinalizado = true;
 
