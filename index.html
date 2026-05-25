@@ -387,27 +387,49 @@ color:white;
     z-index:10001;
   ">
 
-  <h2 style="font-size:60px;">⚠️ Cancelar operação</h2>
+  <div style="font-size:65px;margin-bottom:30px;color:#ff4d4d">
+    ⚠️ Atenção!
+  </div>
 
-<div style="margin:30px;text-align:center;">
+  <div style="font-size:38px;margin-bottom:40px;color:#ccc">
+    Para cancelar o pedido corretamente, finalize o cancelamento na maquininha:
+  </div>
 
-  <p style="font-size:45px;margin-bottom:30px;">
-    Pressione na maquininha
-  </p>
+  <div style="font-size:38px;margin-bottom:25px;color:#ccc">
+    Pressione o botão 
+    <span style="
+      display:inline-block;
+      background:#28a745;
+      color:white;
+      padding:10px 25px;
+      border-radius:12px;
+      font-weight:bold;
+      margin:0 10px;
+    ">
+      Confirmar
+    </span>
+  </div>
 
   <img src="maquininha.png" style="
-    width:250px;
-    margin-bottom:30px;
+    width:280px;
+    margin-bottom:40px;
     border-radius:20px;
   ">
 
-  <p style="font-size:40px;color:#ccc;">
-    para cancelar o pedido
-  </p>
-
-</div>
-
-  <div style="display:flex;justify-content:center;margin-top:30px;">
+  <div style="font-size:38px;margin-bottom:40px;color:#ccc">
+    e depois o botão 
+    <span style="
+      display:inline-block;
+      background:#dc3545;
+      color:white;
+      padding:10px 25px;
+      border-radius:12px;
+      font-weight:bold;
+      margin:0 10px;
+    ">
+      Cancelar
+    </span>
+  </div>
 
     <button onclick="confirmarCancelamento()" style="
       font-size:40px;
@@ -422,54 +444,8 @@ color:white;
 
   </div>
 
-</div>
-
-  <div id="opcaoNota" style="display:none;margin-top:40px;text-align:center;">
-
-  <h2 style="font-size:80px;margin-bottom:30px;">Pedido entregue!</h2>
-
-  <h3 style="font-size:60px;margin-bottom:40px;">Deseja Nota Fiscal?</h3>
-
-  <div style="display:flex;gap:40px;justify-content:center;">
-
-  <button class="btnNota" onclick="notaNao()">NÃO</button>
-
-  <button class="btnNota" onclick="notaSim()">SIM</button>
-
-  </div>
-
-  </div>
-
-  <div id="telaTelefone" style="display:none;margin-top:40px;text-align:center;">
-
-<h2 style="font-size:60px;margin-bottom:30px;">
-Leia o QR Code 
-</h2>
-
-<img id="qrNota"
-src=""
-style="width:350px;margin-bottom:30px;display:none;">
-
-<button onclick="fecharTelaFinal()" 
-  style="
-  margin-top:30px;
-  font-size:35px;
-  padding:20px 60px;
-  border-radius:15px;
-  border:none;
-  background:#dc3545;
-  color:white;
-  cursor:pointer;
-  ">
-  Fechar
-  </button>
-
-</div>
-
-</div>
-
-</div>
-
+</div> <!-- fecha telaCancelamento -->
+</div> <!-- fecha telaStatus -->
 <!-- Tela de repouso com carrossel -->
 <div id="telaRepouso">
   <div id="carrosselEspera"><div id="slidesEspera"></div></div>
@@ -621,6 +597,7 @@ function alterarQuantidade(id, delta) {
 
 function abrirCancelamento(){
   document.getElementById("telaCancelamento").style.display = "flex";
+  falarStatus("cancelamento");
 }
 
 async function fecharCancelamento(){
@@ -823,6 +800,11 @@ async function confirmarComForma(forma) {
     timeoutEntrega = null;
   }
 
+  if (ultimoPedido && !pedidoFinalizado) {
+    alert("Já existe um pedido em andamento!");
+    return;
+  }
+
   if (enviandoPedido) return; // 🔥 trava duplicação
 
   enviandoPedido = true;
@@ -896,8 +878,13 @@ async function confirmarComForma(forma) {
   const tela = document.getElementById("telaStatus");
   const texto = document.getElementById("textoStatus");
 
-  document.getElementById("opcaoNota").style.display = "none";
-  document.getElementById("telaTelefone").style.display = "none";
+  // 🔥 CORREÇÃO (não quebra se não existir)
+  const opcaoNota = document.getElementById("opcaoNota");
+  const telaTelefone = document.getElementById("telaTelefone");
+
+  if(opcaoNota) opcaoNota.style.display = "none";
+  if(telaTelefone) telaTelefone.style.display = "none";
+
   texto.style.display = "block";
   texto.innerHTML = "";
 
@@ -912,22 +899,49 @@ async function confirmarComForma(forma) {
     const data = await resp.json();
 
     if (!resp.ok) {
+      ultimoPedido = null; 
+      pedidoFinalizado = true;
+      emPagamento = false;
+      pagamentoConfirmado = false;
+      
       fecharOverlay();
       tela.style.display = "flex";
 
       texto.innerHTML = `
-        <div style="font-size:50px;margin-bottom:20px">
-          Erro ao enviar pedido
-        </div>
+  <div style="font-size:60px;margin-bottom:30px;color:#ff4d4d">
+    ⚠️ Erro ao enviar pedido!
+  </div>
 
-        <div style="font-size:40px;margin-bottom:30px;color:#ccc">
-          Cancele a cobrança pendente pressionando ← na maquininha
-        </div>
+  <div style="font-size:40px;margin-bottom:25px;color:#ccc">
+    Cancele a cobrança pendente na maquininha de cartao pressionando o 
+    <span style="
+      display:inline-block;
+      background:#28a745;
+      color:white;
+      padding:10px 25px;
+      border-radius:12px;
+      font-weight:bold;
+      margin:0 10px;
+    ">
+      Confirmar
+    </span>
+  </div>
 
-        <div style="position:relative;display:inline-block">
-          <img src="maquininha.png" style="width:300px;border-radius:20px">
-        </div>
-      `;
+  <div style="font-size:40px;margin-bottom:40px;color:#ccc">
+    e logo após o 
+    <span style="
+      display:inline-block;
+      background:#dc3545;
+      color:white;
+      padding:10px 25px;
+      border-radius:12px;
+      font-weight:bold;
+      margin:0 10px;
+    ">
+      Cancelar
+    </span>
+  </div>
+`;
       enviandoPedido = false;
       emPagamento = false;// 🔥 IMPORTANTE
 
@@ -943,6 +957,9 @@ async function confirmarComForma(forma) {
     ========================= */
 
     if (forma === "pix" && data.qr_base64) {
+      emPagamento = true;
+
+      ultimoPedido = payload.order_id; 
 
   overlayItens.innerHTML = '';
 
@@ -956,6 +973,10 @@ async function confirmarComForma(forma) {
   overlay.style.display = "flex";
   overlay.style.pointerEvents = "all";
   overlay.classList.add('show');
+
+  setTimeout(() => {
+    falarStatus("qrcode");
+  }, 500);
 
   // 🔥 AGORA FICA MONITORANDO IGUAL CARTÃO
   aguardarPagamento(payload.order_id);
@@ -974,18 +995,32 @@ async function confirmarComForma(forma) {
     ========================= */
 
     fecharOverlay();
+
+    ultimoPedido = payload.order_id;
     
     tela.style.display = "flex";
     document.getElementById("btnCancelar").style.display = "block";
     texto.innerHTML = `
-      <div class="cartaoAnimado">💳</div>
-      <div style="font-size:50px;margin-top:20px">
-        Aproxime ou insira o cartão na maquininha
-      </div>
-      <div style="font-size:40px;margin-top:15px;color:#ccc">
-        Aguardando pagamento...
-      </div>
-    `;
+  <div style="font-size:50px;margin-bottom:30px">
+    Pressione o botão verde da maquininha
+  </div>
+
+  <img src="maquininha.png" style="
+    width:300px;
+    border-radius:20px;
+    margin-bottom:30px;
+  ">
+
+  <div style="font-size:50px;margin-top:10px">
+    Insira ou aproxime o cartão
+  </div>
+
+  <div style="font-size:40px;margin-top:15px;color:#ccc">
+    Aguardando pagamento...
+  </div>
+`;
+
+falarStatus("cartao");
 
     setTimeout(() => {
       aguardarPagamento(payload.order_id);
@@ -998,6 +1033,8 @@ async function confirmarComForma(forma) {
     alert("Falha de conexão. Abra o terminal clicando no botão verde e cancele a operação.");
 
     fecharOverlay();
+
+    ultimoPedido = null;
 
     emPagamento = false;
 
@@ -1100,12 +1137,7 @@ async function aguardarPagamento(orderId){
         }, 4000);
       }
 
-      if(data.status === "pago" && !finalizado && emPagamento){
-
-        if(Date.now() - inicio < 2000){
-          console.log("Ignorando pago muito rápido");
-          return;
-        }
+      if(data.status === "pago" && !finalizado){
 
         pagamentoConfirmado = true;
 
@@ -1128,10 +1160,11 @@ async function aguardarPagamento(orderId){
         tela.style.display = "flex";
 
         // 🔥 garante reset da tela
-        document.getElementById("opcaoNota").style.display = "none";
-        document.getElementById("telaTelefone").style.display = "none";
+        const opcaoNota = document.getElementById("opcaoNota");
+        const telaTelefone = document.getElementById("telaTelefone");
 
-        texto.style.display = "block";
+        if(opcaoNota) opcaoNota.style.display = "none";
+        if(telaTelefone) telaTelefone.style.display = "none";
 
         // ==========================
         // 🔥 ANIMAÇÃO TIPO MÁQUINA
@@ -1148,6 +1181,8 @@ async function aguardarPagamento(orderId){
 
         if(cancelado) return;
         if(orderId !== ultimoPedido) return;
+
+        falarStatus("aprovado");
 
         texto.innerHTML = `
           <div style="font-size:100px;color:#28a745">✔</div>
@@ -1207,28 +1242,45 @@ async function aguardarEntrega(orderId){
         orderId === ultimoPedido &&
         pagamentoConfirmado === true &&
         pedidoFinalizado === false
+        
       ){
 
+        falarStatus("entregue");
+
         pedidoFinalizado = true;
+        emPagamento = false;
+        ultimoPedido = null;
+        pagamentoConfirmado = false;
 
         clearInterval(intervalEntrega);
         intervalEntrega = null;
 
-        texto.innerText = "Pedido entregue!";
+        texto.innerHTML = `
+          <div style="font-size:100px;color:#28a745">✔</div>
+          <div style="font-size:60px;margin-top:20px">
+            Pedido entregue!
+          </div>
+        `;
 
+// 🔥 espera 5 segundos e volta sozinho
         setTimeout(()=>{
-          document.getElementById("textoStatus").style.display = "none";
-          document.getElementById("opcaoNota").style.display = "block";
-        },2000);
 
-        // 🔥 AQUI É O MAIS IMPORTANTE
-        setTimeout(()=>{
+          emPagamento = false;
+          pedidoFinalizado = true;
+          pagamentoConfirmado = false;
+          ultimoPedido = null;
 
-          emPagamento = false;        // 🔓 libera o sistema
-          zerarCarrinhoTotal();       // 🧹 limpa tudo
-          entrarTelaRepouso();        // 💤 volta pro catálogo
+          zerarCarrinhoTotal();
 
-        },6000);
+          const telaStatus = document.getElementById("telaStatus");
+
+          if(telaStatus){
+            telaStatus.style.display = "none";
+          }
+
+          entrarTelaRepouso();
+
+        },5000);
       }
 
     }catch(e){
@@ -1300,6 +1352,8 @@ function moverCarrossel(qtd) {
 }
 
 function sairTelaRepouso() {
+  acordarAudio(); 
+  
   const tela = document.getElementById("telaRepouso");
   const produtosDiv = document.getElementById("produtos");
   tela.classList.remove("ativo");
@@ -1321,6 +1375,57 @@ function sairTelaRepouso() {
   iniciarTimerInatividade();
 }
 
+const audios = {
+  qrcode: new Audio("qrcode.mp3"),
+  cartao: new Audio("cartao.mp3"),
+  aprovado: new Audio("aprovado.mp3"),
+  entregue: new Audio("entregue.mp3"),
+  cancelamento: new Audio("cancelamento.mp3")
+};
+
+Object.values(audios).forEach(audio => {
+  audio.preload = "auto";
+  audio.load(); // 🔥 força carregar antes
+}); 
+
+function tocarAudio(arquivo) {
+
+  acordarAudio();
+
+  const audio = audios[arquivo];
+  if (!audio) return;
+
+  audio.currentTime = 0;
+
+  setTimeout(() => {
+    audio.play().catch(()=>{});
+  }, 120); // 🔥 pequeno delay garante wake
+}
+
+function falarStatus(status) {
+
+  switch (status) {
+    case "qrcode":
+      tocarAudio("qrcode");
+      break;
+
+    case "cartao":
+      tocarAudio("cartao");
+      break;
+
+    case "aprovado":
+      tocarAudio("aprovado");
+      break;
+
+    case "entregue":
+      tocarAudio("entregue");
+      break;
+
+    case "cancelamento":
+      tocarAudio("cancelamento");
+      break;
+  }
+}
 
 function iniciarTimerInatividade() {
   clearTimeout(timerInatividade);
@@ -1330,54 +1435,33 @@ function iniciarTimerInatividade() {
   timerInatividade = setTimeout(entrarTelaRepouso, 120000);
 }
 
-function notaNao(){
+let audioCtx = null;
 
-  document.getElementById("telaStatus").style.display = "none";
-  entrarTelaRepouso();
+function acordarAudio() {
 
-}
-
-async function notaSim(){
-
-  // esconde opção SIM/NÃO
-  document.getElementById("opcaoNota").style.display = "none";
-
-  // mostra tela do QR
-  document.getElementById("telaTelefone").style.display = "block";
-
-  const qr = document.getElementById("qrNota");
-
-  // reseta QR
-  qr.style.display = "none";
-  qr.src = "";
-
-  try{
-
-    // 🔥 LINK DIRETO DA SUA NOTA
-    const linkSistema = `${API_BASE}/nota_pdf/${ID_MAQUINA}/${ultimoPedido}`;
-
-    console.log("LINK NOTA:", linkSistema);
-
-    // 🔥 gera QR
-    setTimeout(() => {
-      qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(linkSistema)}`;
-      qr.style.display = "block";
-    }, 200);
-
-  }catch(e){
-    console.log("Erro ao gerar QR", e);
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   }
 
-  // tempo pra voltar ao repouso
-  setTimeout(()=>{
-    document.getElementById("telaStatus").style.display = "none";
-    entrarTelaRepouso();
-  },60000);
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
 
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  gain.gain.value = 0;
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.01);
 }
 
 window.addEventListener("DOMContentLoaded", () => {
   const tela = document.getElementById("telaRepouso");
+
   tela.addEventListener("click", sairTelaRepouso);
   entrarTelaRepouso(); // inicia em modo repouso
   iniciarTimerInatividade(); // só entra em repouso após 1 minuto sem interação
